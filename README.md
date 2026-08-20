@@ -1,133 +1,119 @@
-# ⚡ WorkProof — Daily Study Tracker
+# WorkProof
 
-> **17 Hours. Every Day. No Excuses.**
+WorkProof is a full-stack productivity tracker for turning daily study into visible, reviewable evidence. It gives each day a 17-hour proof grid, tracks a long-term streak, and organizes work across DSA, development, and AI/ML goals.
 
-A full-stack web app to track your daily study grind with hourly screenshot uploads, streaks, and milestone badges.
+## Why I Built It
 
----
+Most productivity apps record intentions. WorkProof records completed work. Each hour can include a screenshot or PDF, a domain category, and notes, creating a durable history of what was actually done.
 
-## ✨ Features
+## Product Highlights
 
-- 📸 **Hourly Upload Grid** — 17 slots per day, upload a screenshot/PDF for each hour
-- 🔥 **Streak Tracking** — current streak, longest streak, total days
-- 🏆 **Milestones** — earn badges (3-day streak, 100 hours, 1000 hours, etc.)
-- 📅 **History Calendar** — see every day's completion, click for details
-- 🏷️ **Categories** — DSA, Full Stack, AI/ML, System Design, DevOps, CS Fundamentals, Projects, Other
-- 🌙 **Dark theme** — full dark UI with Tailwind CSS
-- 🔒 **Auth** — JWT-based login/register with bcrypt password hashing
+- 17-slot daily proof grid with upload and replacement support
+- Domain goals: DSA (3 hours), Development (4 hours), and AI/ML (10 hours)
+- Current streak, longest streak, completed days, and total hours
+- Milestones for streak, day, and total-hour achievements
+- History view for reviewing previous study sessions
+- Secure registration and login with bcrypt password hashing and JWT cookies
+- Private proof-file storage with short-lived signed URLs
+- Responsive dark dashboard built for frequent daily use
 
----
+## Technical Highlights
 
-## 🚀 Getting Started
+- Next.js App Router and TypeScript
+- Prisma ORM with PostgreSQL on Supabase
+- Supabase Storage for private screenshot and PDF uploads
+- REST-style Next.js route handlers for authentication, logs, history, streaks, and uploads
+- Server-side authorization on protected dashboard and API routes
+- Vercel deployment with an explicit Prisma Client generation step
+- File validation for MIME type and 10 MB upload limits
 
-### Prerequisites
+## Architecture
 
-- **Node.js** v18+ — [Download here](https://nodejs.org/)
-- **npm** (comes with Node.js)
+```text
+Browser
+	|-- Next.js pages and dashboard components
+	|-- Authenticated API requests
+	v
+Next.js route handlers
+	|-- JWT session validation
+	|-- Prisma data access
+	|-- Supabase Storage upload and signed URL generation
+	v
+Supabase PostgreSQL + private Storage bucket
+```
 
-### 1. Install dependencies
+## Running Locally
+
+### Requirements
+
+- Node.js 18 or newer
+- A Supabase project with PostgreSQL and a private `proof-uploads` bucket
+
+### Install
 
 ```bash
-cd work-proof-tracker
 npm install
 ```
 
-### 2. Set up the database
+### Configure environment variables
 
-```bash
-npm run setup
+Create `.env` in the project root. Keep this file private.
+
+```env
+DATABASE_URL="your-supabase-transaction-pooler-url"
+DIRECT_URL="your-supabase-session-pooler-url"
+JWT_SECRET="a-long-random-secret"
+SUPABASE_URL="https://your-project.supabase.co"
+SUPABASE_SERVICE_ROLE_KEY="your-server-only-secret-key"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
 
-This runs `prisma db push` (creates SQLite DB) + seeds milestone data.
+The service-role key is used only by server-side code and must never be exposed to the browser or committed to Git.
 
-### 3. Start the dev server
+### Initialize and run
 
 ```bash
+npx prisma db push
+npm run db:seed
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) — register an account and start grinding!
+Open [http://localhost:3000](http://localhost:3000).
 
----
+## Available Scripts
 
-## 📁 Project Structure
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Generate Prisma Client and build for production |
+| `npm run start` | Start the production server |
+| `npm run db:push` | Apply the Prisma schema to the database |
+| `npm run db:seed` | Seed milestone definitions |
+| `npm run setup` | Push the schema and seed milestones |
 
-```
-src/
-├── app/
-│   ├── (auth)/          # Login & Register pages
-│   │   ├── login/
-│   │   └── register/
-│   ├── (dashboard)/     # Protected pages
-│   │   ├── dashboard/   # Main 17-hour grid page
-│   │   ├── history/     # Calendar view
-│   │   └── milestones/  # Badge collection
-│   └── api/             # Next.js API routes
-│       ├── auth/        # login, register, logout
-│       ├── daily-log/   # Get today's log
-│       ├── upload/      # POST/DELETE uploads
-│       ├── streak/      # Streak stats
-│       ├── milestones/  # Milestone data
-│       └── history/     # Past logs
-├── components/
-│   ├── Navbar.tsx
-│   ├── HourGrid.tsx     # 17-slot grid
-│   ├── UploadModal.tsx  # File upload modal
-│   ├── ProgressBar.tsx  # Daily progress bar
-│   └── StreakCard.tsx   # Streak stats cards
-├── lib/
-│   ├── auth.ts          # JWT helpers
-│   ├── prisma.ts        # DB client
-│   ├── streak.ts        # Streak + milestone logic
-│   └── constants.ts     # Categories, milestones list
-└── middleware.ts         # Auth routing
+## Deployment
+
+The project is designed for Vercel with Supabase as the persistent database and file store. Add the environment variables above to the Vercel project before deploying. The build command runs `prisma generate && next build` so the generated Prisma Client stays current in Vercel's cached build environment.
+
+## Project Structure
+
+```text
+src/app/                 Pages, layouts, and API route handlers
+src/components/          Dashboard, progress, upload, and navigation UI
+src/lib/auth.ts          JWT session and password helpers
+src/lib/prisma.ts        Prisma client configuration
+src/lib/streak.ts        Streak and milestone business logic
+src/lib/supabase.ts      Private Storage and signed URL helpers
+prisma/schema.prisma     PostgreSQL data model
+prisma/seed.ts           Milestone seed data
 ```
 
----
+## Future Improvements
 
-## 🎯 How It Works
+- User-configurable domain goals
+- Timezone-aware streak boundaries
+- Weekly analytics and domain balance reports
+- Automated tests for auth, upload, and streak workflows
+- Optimized image previews and upload progress feedback
 
-1. **Register** → creates your account + initializes streak
-2. **Dashboard** → see today's 17-hour grid
-3. **Click any hour slot** → upload a screenshot or PDF as proof
-4. **Category + Notes** → tag what you studied each hour
-5. **Complete all 17** → streak auto-increments, milestones checked
-6. **History** → calendar view of all your past sessions
-7. **Milestones** → badge collection tracks your progress
-
----
-
-## 🗄️ Database
-
-Uses **SQLite** via Prisma (file-based, zero config).
-
-```bash
-npm run db:studio     # Open Prisma Studio UI
-```
-
----
-
-## 🔧 Environment Variables
-
-```env
-DATABASE_URL="file:./dev.db"
-JWT_SECRET="your-secret-key"
-```
-
----
-
-## 📜 Available Scripts
-
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Start development server |
-| `npm run build` | Build for production |
-| `npm run start` | Start production server |
-| `npm run db:push` | Sync Prisma schema to DB |
-| `npm run db:seed` | Seed milestone data |
-| `npm run db:studio` | Open Prisma Studio |
-| `npm run setup` | db:push + db:seed |
-
----
-
-Built with **Next.js 14 · TypeScript · Tailwind CSS · Prisma · SQLite · JWT Auth**
+Built with Next.js, TypeScript, Tailwind CSS, Prisma, PostgreSQL, Supabase Storage, and Vercel.

@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions   Session[]
+  uploads    Upload[]
+  streak     Streak?
+  milestones UserMilestone[]
+  dailyLogs  DailyLog[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// One per day per user — tracks daily progress
+model DailyLog {
+  id              String   @id @default(cuid())
+  userId          String
+  date            String   // "YYYY-MM-DD"
+  totalHours      Int      @default(0)  // hours completed today (0-17)
+  isComplete      Boolean  @default(false) // reached 17 hours
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  uploads Upload[]
+
+  @@unique([userId, date])
+}
+
+model Upload {
+  id          String   @id @default(cuid())
+  userId      String
+  dailyLogId  String
+  hour        Int      // 0-16 (slot index, 17 slots)
+  category    String   // DSA, Full Stack, AI/ML, System Design, DevOps, Other
+  filePath    String
+  fileName    String
+  fileType    String
+  fileSize    Int
+  notes       String?
+  uploadedAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyLog DailyLog @relation(fields: [dailyLogId], references: [id], onDelete: Cascade)
+
+  @@unique([dailyLogId, hour])
+}
+
+model Streak {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  currentStreak  Int      @default(0)
+  longestStreak  Int      @default(0)
+  lastActiveDate String?  // "YYYY-MM-DD"
+  totalDays      Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Milestone {
+  id          String @id @default(cuid())
+  name        String
+  description String
+  icon        String
+  type        String // streak, total_hours, total_days, category_hours
+  threshold   Int
+  category    String? // for category-specific milestones
+
+  userMilestones UserMilestone[]
+}
+
+model UserMilestone {
+  id          String   @id @default(cuid())
+  userId      String
+  milestoneId String
+  earnedAt    DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestone Milestone @relation(fields: [milestoneId], references: [id])
+
+  @@unique([userId, milestoneId])
+}

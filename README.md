@@ -2,6 +2,8 @@
 
 WorkProof is a full-stack work journal. Instead of tracking hours, it records what you actually shipped and the skills that work taught you — with optional screenshots or PDFs as proof. Over time it becomes a reviewable trail of real work and named skills.
 
+**Try it:** [work-proof-tracker.vercel.app/demo](https://work-proof-tracker.vercel.app/demo) opens a read-only sample journal with two weeks of entries, a skill map and streak figures — no account needed.
+
 ## Why I Built It
 
 Most productivity apps record intentions or time spent. WorkProof records completed work: a short title, what changed, the skills you used or learned, and a proof file when one exists. No hourly quotas, no rounding.

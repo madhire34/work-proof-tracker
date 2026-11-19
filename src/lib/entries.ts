@@ -1,14 +1,22 @@
-import { Prisma } from '@prisma/client'
-
 /**
  * A "work entry" is stored in the existing Upload table. The `hour` column is
  * repurposed as a per-day sequence number, and `notes` holds a small JSON
  * payload with the entry title, description and skills learned. Keeping the
  * table shape means existing deployments need no destructive migration.
+ *
+ * Proof files are stored in `filePath` as `db:<base64>` and served through
+ * /api/file/[id]. Older Supabase paths remain readable when storage is set up.
  */
-export type UploadWithDate = Prisma.UploadGetPayload<{
-  include: { dailyLog: { select: { date: true } } }
-}>
+export interface EntryRow {
+  id: string
+  category: string
+  fileName: string
+  fileType: string
+  notes: string | null
+  uploadedAt: Date
+  dailyLog: { date: string }
+  filePath?: string
+}
 
 export interface WorkEntry {
   id: string
@@ -69,7 +77,7 @@ export function encodeNotes(title: string, description: string, skills: string[]
   return JSON.stringify(payload)
 }
 
-export function toEntry(row: UploadWithDate): WorkEntry {
+export function toEntry(row: EntryRow): WorkEntry {
   const notes = parseNotes(row.notes)
   return {
     id: row.id,
@@ -78,7 +86,7 @@ export function toEntry(row: UploadWithDate): WorkEntry {
     title: notes.title,
     description: notes.description,
     skills: notes.skills,
-    filePath: row.filePath,
+    filePath: row.filePath ?? '',
     fileName: row.fileName,
     fileType: row.fileType,
     createdAt: row.uploadedAt.toISOString(),

@@ -1,18 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { format } from 'date-fns'
-import { v4 as uuidv4 } from 'uuid'
 import { Prisma } from '@prisma/client'
 import { getSession } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { recomputeStreak } from '@/lib/streak'
-import { PROOF_BUCKET, supabase, withSignedFilePaths } from '@/lib/supabase'
-import { encodeNotes, isDateKey, normalizeSkills, toEntry, UploadWithDate } from '@/lib/entries'
+import { PROOF_BUCKET, supabase } from '@/lib/supabase'
+import { encodeNotes, isDateKey, normalizeSkills, toEntry, WorkEntry } from '@/lib/entries'
 import { CATEGORIES } from '@/lib/constants'
 
 export const runtime = 'nodejs'
 
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif', 'application/pdf']
 const MAX_SIZE = 4 * 1024 * 1024 // 4MB — stays under Vercel's request body limit
+
+function withFileUrl(entry: WorkEntry): WorkEntry {
+  return {
+    ...entry,
+    filePath: entry.fileName ? `/api/file/${entry.id}` : '',
+  }
+}
 
 // GET /api/entries?month=YYYY-MM | ?date=YYYY-MM-DD | ?limit=100
 export async function GET(request: NextRequest) {
@@ -30,12 +36,20 @@ export async function GET(request: NextRequest) {
 
   const rows = await prisma.upload.findMany({
     where,
-    include: { dailyLog: { select: { date: true } } },
+    select: {
+      id: true,
+      category: true,
+      fileName: true,
+      fileType: true,
+      notes: true,
+      uploadedAt: true,
+      dailyLog: { select: { date: true } },
+    },
     orderBy: [{ dailyLog: { date: 'desc' } }, { uploadedAt: 'desc' }],
     take: limit,
   })
 
-  const entries = await withSignedFilePaths(rows.map(toEntry))
+  const entries = rows.map((row) => withFileUrl(toEntry(row)))
 
   return NextResponse.json({ entries })
 }
@@ -81,21 +95,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    let storagePath = ''
+    // Proof files live in the row as base64 and are served by /api/file/[id].
+    // This keeps uploads working even when object storage is not configured.
+    let storedProof = ''
     if (upload) {
-      const ext = (upload.name.split('.').pop() || 'png').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'png'
-      storagePath = `${user.id}/${date}/${uuidv4()}.${ext}`
-      const bytes = await upload.arrayBuffer()
-      const { error: storageError } = await supabase.storage
-        .from(PROOF_BUCKET)
-        .upload(storagePath, Buffer.from(bytes), { contentType: upload.type, upsert: false })
-      if (storageError) {
-        console.error('Storage upload error:', storageError)
-        return NextResponse.json(
-          { error: `Proof upload failed: ${storageError.message}` },
-          { status: 502 }
-        )
-      }
+      const bytes = Buffer.from(await upload.arrayBuffer())
+      storedProof = `db:${bytes.toString('base64')}`
     }
 
     let dailyLog = await prisma.dailyLog.findUnique({
@@ -118,7 +123,7 @@ export async function POST(request: NextRequest) {
         dailyLogId: dailyLog.id,
         hour: sequence,
         category,
-        filePath: storagePath,
+        filePath: storedProof,
         fileName: upload?.name ?? '',
         fileType: upload?.type ?? '',
         fileSize: upload?.size ?? 0,
@@ -134,19 +139,11 @@ export async function POST(request: NextRequest) {
 
     const { newMilestones } = await recomputeStreak(user.id)
 
-    const row: UploadWithDate = { ...created, dailyLog: { date } }
-    const [entry] = await withSignedFilePaths([toEntry(row)])
+    const entry = withFileUrl(toEntry({ ...created, dailyLog: { date } }))
 
     return NextResponse.json({ entry, newMilestones }, { status: 201 })
   } catch (error) {
     console.error('Create entry error:', error)
-    const message = error instanceof Error ? error.message : ''
-    if (message.startsWith('Missing SUPABASE')) {
-      return NextResponse.json(
-        { error: 'Proof storage is not configured on this deployment' },
-        { status: 503 }
-      )
-    }
     return NextResponse.json({ error: 'Could not save the entry' }, { status: 500 })
   }
 }
@@ -165,8 +162,12 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Entry not found' }, { status: 404 })
   }
 
-  if (entry.filePath) {
-    await supabase.storage.from(PROOF_BUCKET).remove([entry.filePath])
+  if (entry.filePath && !entry.filePath.startsWith('db:')) {
+    try {
+      await supabase.storage.from(PROOF_BUCKET).remove([entry.filePath])
+    } catch (error) {
+      console.error('Could not remove legacy proof file:', error)
+    }
   }
   await prisma.upload.delete({ where: { id: entry.id } })
 

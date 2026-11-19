@@ -122,6 +122,22 @@ export default function LoginPage() {
           </p>
         </div>
 
+        <div className="mt-6 rounded-2xl border border-cyan-300/20 bg-cyan-300/[0.05] p-5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200/80">
+            Reviewing this project?
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">
+            The demo journal opens with two weeks of sample entries, a skill map and a live streak —
+            no account needed.
+          </p>
+          <Link
+            href="/demo"
+            className="mt-3 inline-flex items-center gap-2 rounded-xl border border-cyan-300/40 px-3.5 py-2 text-sm font-medium text-cyan-100 transition-colors hover:bg-cyan-300/10"
+          >
+            Preview the demo journal →
+          </Link>
+        </div>
+
         <p className="mt-6 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-slate-600">
           Work · proof · skills
         </p>

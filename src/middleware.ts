@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyToken } from '@/lib/auth'
 
-const PUBLIC_PATHS = ['/login', '/register']
+const PUBLIC_PATHS = ['/login', '/register', '/demo']
 const API_PUBLIC = ['/api/auth/login', '/api/auth/register']
 
 export async function middleware(request: NextRequest) {

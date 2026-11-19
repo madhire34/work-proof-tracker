@@ -1,37 +1,37 @@
 # WorkProof
 
-WorkProof is a full-stack productivity tracker for turning daily study into visible, reviewable evidence. It gives each day a 17-hour proof grid, tracks a long-term streak, and organizes work across DSA, development, and AI/ML goals.
+WorkProof is a full-stack work journal. Instead of tracking hours, it records what you actually shipped and the skills that work taught you — with optional screenshots or PDFs as proof. Over time it becomes a reviewable trail of real work and named skills.
 
 ## Why I Built It
 
-Most productivity apps record intentions. WorkProof records completed work. Each hour can include a screenshot or PDF, a domain category, and notes, creating a durable history of what was actually done.
+Most productivity apps record intentions or time spent. WorkProof records completed work: a short title, what changed, the skills you used or learned, and a proof file when one exists. No hourly quotas, no rounding.
 
 ## Product Highlights
 
-- 17-slot daily proof grid with upload and replacement support
-- Domain goals: DSA (3 hours), Development (4 hours), and AI/ML (10 hours)
-- Current streak, longest streak, completed days, and total hours
-- Milestones for streak, day, and total-hour achievements
-- History view for reviewing previous study sessions
+- One work entry per accomplishment: title, description, area, skills learned, and optional proof
+- Skill map that aggregates every skill named across entries
+- Current streak, longest streak, active days, and entries logged this week
+- Badges for entry counts, unique skills, streaks, and active days
+- Month calendar history with per-day entry counts and search
 - Secure registration and login with bcrypt password hashing and JWT cookies
 - Private proof-file storage with short-lived signed URLs
-- Responsive dark dashboard built for frequent daily use
+- Responsive dark journal interface built for quick daily logging
 
 ## Technical Highlights
 
 - Next.js App Router and TypeScript
 - Prisma ORM with PostgreSQL on Supabase
 - Supabase Storage for private screenshot and PDF uploads
-- REST-style Next.js route handlers for authentication, logs, history, streaks, and uploads
+- Route handlers for authentication, entries, history, stats, and badges
 - Server-side authorization on protected dashboard and API routes
 - Vercel deployment with an explicit Prisma Client generation step
-- File validation for MIME type and 10 MB upload limits
+- File validation for MIME type and 4 MB upload limits
 
 ## Architecture
 
 ```text
 Browser
-	|-- Next.js pages and dashboard components
+	|-- Next.js pages: journal, history, badges
 	|-- Authenticated API requests
 	v
 Next.js route handlers
@@ -88,8 +88,8 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run build` | Generate Prisma Client and build for production |
 | `npm run start` | Start the production server |
 | `npm run db:push` | Apply the Prisma schema to the database |
-| `npm run db:seed` | Seed milestone definitions |
-| `npm run setup` | Push the schema and seed milestones |
+| `npm run db:seed` | Seed badge definitions |
+| `npm run setup` | Push the schema and seed badges |
 
 ## Deployment
 
@@ -99,21 +99,22 @@ The project is designed for Vercel with Supabase as the persistent database and 
 
 ```text
 src/app/                 Pages, layouts, and API route handlers
-src/components/          Dashboard, progress, upload, and navigation UI
+src/components/          Entry card, entry modal, and navigation UI
 src/lib/auth.ts          JWT session and password helpers
+src/lib/entries.ts       Entry serialization, skills parsing, and validation
 src/lib/prisma.ts        Prisma client configuration
-src/lib/streak.ts        Streak and milestone business logic
+src/lib/streak.ts        Streak, stats, and badge business logic
 src/lib/supabase.ts      Private Storage and signed URL helpers
 prisma/schema.prisma     PostgreSQL data model
-prisma/seed.ts           Milestone seed data
+prisma/seed.ts           Badge seed data
 ```
 
 ## Future Improvements
 
-- User-configurable domain goals
+- Editable entries and inline attachments
 - Timezone-aware streak boundaries
-- Weekly analytics and domain balance reports
-- Automated tests for auth, upload, and streak workflows
+- Weekly analytics and skill growth reports
+- Automated tests for auth, entries, and badge workflows
 - Optimized image previews and upload progress feedback
 
 Built with Next.js, TypeScript, Tailwind CSS, Prisma, PostgreSQL, Supabase Storage, and Vercel.

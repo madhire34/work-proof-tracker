@@ -3,8 +3,8 @@ import './globals.css'
 import { Toaster } from 'react-hot-toast'
 
 export const metadata: Metadata = {
-  title: 'WorkProof — Daily Study Tracker',
-  description: 'Track 17 hours of daily study with hourly proof uploads, streaks, and milestones',
+  title: 'WorkProof — Work & Skill Journal',
+  description: 'Log what you shipped, name the skills you learned, and attach proof. No hour quotas.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

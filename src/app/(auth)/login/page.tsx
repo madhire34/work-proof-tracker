@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
-import { Eye, EyeOff, LogIn } from 'lucide-react'
+import { Eye, EyeOff, LogIn, Zap } from 'lucide-react'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -25,7 +25,7 @@ export default function LoginPage() {
       if (!res.ok) {
         toast.error(data.error || 'Login failed')
       } else {
-        toast.success(`Welcome back, ${data.user.name}! 🔥`)
+        toast.success(`Welcome back, ${data.user.name}`)
         router.push('/dashboard')
         router.refresh()
       }
@@ -37,22 +37,31 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-sky-500/20 border border-sky-500/30 mb-4">
-            <span className="text-3xl">⚡</span>
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#05070c] p-4 text-slate-100">
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-40 top-[-10%] h-[32rem] w-[32rem] rounded-full bg-lime-300/10 blur-[120px]" />
+        <div className="absolute -right-32 bottom-[-20%] h-[28rem] w-[28rem] rounded-full bg-cyan-400/10 blur-[110px]" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(148,163,184,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.05)_1px,transparent_1px)] bg-[size:56px_56px]" />
+      </div>
+
+      <div className="relative w-full max-w-md">
+        <div className="mb-8 text-center">
+          <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-lime-300/40 bg-lime-300/10">
+            <Zap size={24} className="text-lime-300" />
           </div>
-          <h1 className="text-2xl font-bold text-white">WorkProof</h1>
-          <p className="text-slate-400 text-sm mt-1">17 Hours. Every Day. No Excuses.</p>
+          <h1 className="text-2xl font-semibold text-white">WorkProof</h1>
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.22em] text-slate-500">
+            Show the work · name the skills
+          </p>
         </div>
 
-        <div className="card">
-          <h2 className="text-xl font-bold text-white mb-6">Sign In</h2>
-          <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="rounded-2xl border border-white/10 bg-[#070a12]/90 p-6 shadow-2xl backdrop-blur">
+          <h2 className="text-xl font-semibold text-white">Welcome back</h2>
+          <p className="mt-1 text-sm text-slate-400">Your journal has been waiting.</p>
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label htmlFor="login-email" className="block text-sm font-medium text-slate-300 mb-1.5">
+              <label htmlFor="login-email" className="mb-1.5 block text-sm font-medium text-slate-300">
                 Email
               </label>
               <input
@@ -60,13 +69,13 @@ export default function LoginPage() {
                 type="email"
                 required
                 autoComplete="email"
-                className="input"
+                className="w-full rounded-xl border border-white/10 bg-[#0b0f18] px-4 py-3 text-[15px] text-white outline-none transition-all placeholder:text-slate-600 focus:border-lime-300/60 focus:ring-1 focus:ring-lime-300/30"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
               />
             </div>
             <div>
-              <label htmlFor="login-password" className="block text-sm font-medium text-slate-300 mb-1.5">
+              <label htmlFor="login-password" className="mb-1.5 block text-sm font-medium text-slate-300">
                 Password
               </label>
               <div className="relative">
@@ -75,7 +84,7 @@ export default function LoginPage() {
                   type={showPass ? 'text' : 'password'}
                   required
                   autoComplete="current-password"
-                  className="input pr-12"
+                  className="w-full rounded-xl border border-white/10 bg-[#0b0f18] px-4 py-3 pr-12 text-[15px] text-white outline-none transition-all focus:border-lime-300/60 focus:ring-1 focus:ring-lime-300/30"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                 />
@@ -92,25 +101,30 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full flex items-center justify-center gap-2 mt-2"
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-3 text-[15px] font-semibold text-[#0b1200] transition-colors hover:bg-lime-200 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#0b1200]/30 border-t-[#0b1200]" />
               ) : (
                 <>
                   <LogIn size={18} />
-                  Sign In
+                  Sign in
                 </>
               )}
             </button>
           </form>
-          <p className="text-center text-slate-400 text-sm mt-6">
+
+          <p className="mt-6 text-center text-sm text-slate-400">
             New here?{' '}
-            <Link href="/register" className="text-sky-400 hover:text-sky-300 font-medium">
-              Create account
+            <Link href="/register" className="font-medium text-lime-300 hover:text-lime-200">
+              Open a journal
             </Link>
           </p>
         </div>
+
+        <p className="mt-6 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-slate-600">
+          Work · proof · skills
+        </p>
       </div>
     </div>
   )

@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { format } from 'date-fns'
-import { Trophy, Lock } from 'lucide-react'
+import { Lock, Trophy } from 'lucide-react'
 
 interface Milestone {
   id: string
@@ -21,96 +21,113 @@ export default function MilestonesPage() {
 
   useEffect(() => {
     fetch('/api/milestones')
-      .then((r) => r.json())
-      .then((d) => {
-        setMilestones(d.milestones || [])
+      .then((response) => response.json())
+      .then((data) => {
+        setMilestones(data.milestones || [])
         setLoading(false)
       })
+      .catch(() => setLoading(false))
   }, [])
 
-  const earned = milestones.filter((m) => m.earned)
-  const locked = milestones.filter((m) => !m.earned)
+  const earned = milestones.filter((milestone) => milestone.earned)
+  const locked = milestones.filter((milestone) => !milestone.earned)
 
   function typeLabel(type: string, threshold: number) {
     switch (type) {
-      case 'streak': return `${threshold}-day streak`
-      case 'total_days': return `${threshold} complete days`
-      case 'total_hours': return `${threshold} total hours`
-      default: return `threshold: ${threshold}`
+      case 'surface':
+        return 'unused'
+      case 'streak':
+        return `${threshold}-day streak`
+      case 'entry_count':
+        return `${threshold} entries logged`
+      case 'skill_count':
+        return `${threshold} skills named`
+      case 'active_days':
+        return `${threshold} active days`
+      default:
+        return `${threshold} needed`
     }
   }
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="w-10 h-10 border-2 border-sky-500/30 border-t-sky-500 rounded-full animate-spin" />
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-amber-300/20 border-t-amber-300" />
       </div>
     )
   }
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
+    <div className="space-y-8 pb-10">
       <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Trophy size={24} className="text-yellow-400" />
-          Milestones
+        <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-amber-300/80">Proof of progress</p>
+        <h1 className="mt-1.5 flex items-center gap-2 text-2xl font-semibold tracking-tight text-white">
+          <Trophy size={22} className="text-amber-300" />
+          Badges
         </h1>
-        <p className="text-slate-400 text-sm mt-1">
-          {earned.length} / {milestones.length} earned
+        <p className="mt-1 text-sm text-slate-400">
+          {earned.length} of {milestones.length} earned · entries, skills, active days and streaks
         </p>
       </div>
 
-      {/* Progress overview */}
-      <div className="card">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-sm font-medium text-slate-300">Milestone Progress</span>
-          <span className="text-sky-400 font-bold">{earned.length}/{milestones.length}</span>
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <span className="text-sm font-medium text-slate-300">Overall progress</span>
+          <span className="font-mono text-sm text-amber-300">
+            {earned.length}/{milestones.length}
+          </span>
         </div>
-        <div className="h-3 bg-slate-800 rounded-full overflow-hidden">
+        <div className="h-2.5 overflow-hidden rounded-full bg-slate-800">
           <div
-            className="h-full bg-gradient-to-r from-yellow-500 to-amber-400 rounded-full transition-all duration-700"
+            className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-700"
             style={{ width: `${milestones.length ? (earned.length / milestones.length) * 100 : 0}%` }}
           />
         </div>
-        <div className="flex gap-1 mt-2">
-          {milestones.map((m) => (
-            <div
-              key={m.id}
-              className={`flex-1 h-1.5 rounded-sm ${m.earned ? 'bg-yellow-500' : 'bg-slate-700'}`}
-            />
-          ))}
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            ['Entries', milestones.filter((m) => m.type === 'entry_count')],
+            ['Skills', milestones.filter((m) => m.type === 'skill_count')],
+            ['Streaks', milestones.filter((m) => m.type === 'streak')],
+            ['Active days', milestones.filter((m) => m.type === 'active_days')],
+          ].map(([label, group]) => {
+            const items = group as Milestone[]
+            return (
+              <div key={label as string} className="rounded-xl bg-slate-800/40 px-3 py-2.5">
+                <p className="font-mono text-sm text-white">
+                  {items.filter((item) => item.earned).length}/{items.length}
+                </p>
+                <p className="text-[11px] text-slate-500">{label as string}</p>
+              </div>
+            )
+          })}
         </div>
       </div>
 
-      {/* Earned */}
       {earned.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold text-white mb-3 flex items-center gap-2">
-            ✨ Earned Badges
-            <span className="bg-yellow-500/20 text-yellow-400 text-xs px-2 py-0.5 rounded-full font-semibold">
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-white">
+            Earned
+            <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
               {earned.length}
             </span>
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {earned.map((m) => (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {earned.map((milestone) => (
               <div
-                key={m.id}
-                className="card border-yellow-500/30 bg-gradient-to-br from-yellow-500/10 to-amber-500/5 hover:border-yellow-400/50 transition-all"
+                key={milestone.id}
+                className="rounded-2xl border border-amber-300/25 bg-gradient-to-br from-amber-400/10 to-transparent p-4"
               >
                 <div className="flex items-start gap-3">
-                  <div className="text-4xl">{m.icon}</div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-yellow-300 truncate">{m.name}</h3>
-                    <p className="text-slate-400 text-xs mt-0.5">{m.description}</p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <span className="badge bg-yellow-500/20 text-yellow-400">
-                        {typeLabel(m.type, m.threshold)}
-                      </span>
-                    </div>
-                    {m.earnedAt && (
-                      <p className="text-slate-500 text-xs mt-1.5">
-                        Earned {format(new Date(m.earnedAt), 'MMM d, yyyy')}
+                  <div className="text-3xl">{milestone.icon}</div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate font-semibold text-amber-200">{milestone.name}</h3>
+                    <p className="mt-0.5 text-xs text-slate-400">{milestone.description}</p>
+                    <span className="mt-2 inline-block rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-medium text-amber-300">
+                      {typeLabel(milestone.type, milestone.threshold)}
+                    </span>
+                    {milestone.earnedAt && (
+                      <p className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                        earned {format(new Date(milestone.earnedAt), 'MMM d, yyyy')}
                       </p>
                     )}
                   </div>
@@ -121,32 +138,26 @@ export default function MilestonesPage() {
         </section>
       )}
 
-      {/* Locked */}
       {locked.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold text-white mb-3 flex items-center gap-2">
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-white">
             <Lock size={16} className="text-slate-500" />
-            Locked Badges
-            <span className="bg-slate-700 text-slate-400 text-xs px-2 py-0.5 rounded-full font-semibold">
+            Next up
+            <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-400">
               {locked.length}
             </span>
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {locked.map((m) => (
-              <div
-                key={m.id}
-                className="card opacity-50 hover:opacity-70 transition-all"
-              >
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {locked.map((milestone) => (
+              <div key={milestone.id} className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4 opacity-60 transition-opacity hover:opacity-80">
                 <div className="flex items-start gap-3">
-                  <div className="text-4xl grayscale">{m.icon}</div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-slate-400 truncate">{m.name}</h3>
-                    <p className="text-slate-500 text-xs mt-0.5">{m.description}</p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <span className="badge bg-slate-700 text-slate-500">
-                        {typeLabel(m.type, m.threshold)}
-                      </span>
-                    </div>
+                  <div className="text-3xl grayscale">{milestone.icon}</div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate font-semibold text-slate-300">{milestone.name}</h3>
+                    <p className="mt-0.5 text-xs text-slate-500">{milestone.description}</p>
+                    <span className="mt-2 inline-block rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+                      {typeLabel(milestone.type, milestone.threshold)}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -156,9 +167,9 @@ export default function MilestonesPage() {
       )}
 
       {milestones.length === 0 && (
-        <div className="text-center py-12 text-slate-500">
+        <div className="py-12 text-center text-slate-500">
           <Trophy size={40} className="mx-auto mb-3 opacity-30" />
-          <p>No milestones yet. Complete your first day to start earning!</p>
+          <p>Badges appear after your first entry.</p>
         </div>
       )}
     </div>

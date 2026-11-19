@@ -17,9 +17,12 @@ import {
   Zap,
 } from 'lucide-react'
 
-// Deterministic "proof skyline" — each bar is one hour of the day.
-const HOUR_BARS = [34, 52, 28, 68, 60, 44, 78, 55, 88, 66, 48, 84, 58, 72, 40, 64, 94]
-const PROVEN_HOURS = 12
+// A small, honest sample of what a journal looks like.
+const SAMPLE_ENTRIES = [
+  { title: 'Shipped the auth flow', skills: ['React', 'JWT', 'Testing'] },
+  { title: 'Solved 12 graph problems', skills: ['Graphs', 'DP'] },
+  { title: 'Finished DDIA, chapter 5', skills: ['System Design'] },
+]
 
 const PASSWORD_RULES = [
   { key: 'length', label: '8+ characters', test: (v: string) => v.length >= 8 },
@@ -60,7 +63,7 @@ export default function RegisterPage() {
     if (passedRules < PASSWORD_RULES.length)
       next.password = 'Needs 8+ characters with a letter and a number.'
     if (form.confirm !== form.password) next.confirm = 'The two passwords differ.'
-    if (!commitment) next.commitment = 'Confirm the daily commitment to continue.'
+    if (!commitment) next.commitment = 'Confirm the commitment to continue.'
     return next
   }
 
@@ -85,14 +88,14 @@ export default function RegisterPage() {
 
       if (!res.ok) {
         if (res.status === 409) {
-          setFieldErrors({ email: 'This address already has a streak. Sign in instead.' })
+          setFieldErrors({ email: 'This address already has a journal. Sign in instead.' })
         } else {
           setFormError(data.error || 'Could not create the account. Try again.')
         }
         return
       }
 
-      toast.success('Ledger opened. Day one starts now.')
+      toast.success('Journal opened. Your first entry is waiting.')
       router.push('/dashboard')
       router.refresh()
     } catch {
@@ -122,51 +125,54 @@ export default function RegisterPage() {
               <p className="font-mono text-[13px] uppercase tracking-[0.22em] text-lime-300">
                 WorkProof
               </p>
-              <p className="text-[11px] text-slate-500">the daily ledger</p>
+              <p className="text-[11px] text-slate-500">the work ledger</p>
             </div>
           </div>
 
           <div className="max-w-md">
             <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-slate-500">
-              17 hours · 1 proof each
+              work · proof · skills
             </p>
             <h1 className="mt-5 text-[2.6rem] font-semibold leading-[1.05] tracking-tight text-white">
-              A day only counts
-              <span className="block text-lime-300">when it is proven.</span>
+              Show the work.
+              <span className="block text-lime-300">Keep the skills.</span>
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-slate-400">
-              WorkProof keeps a per-hour record of the grind — no summaries, no rounding.
-              Open your ledger and let the streak do the talking.
+              WorkProof is a running record of what you shipped and what you learned.
+              Upload the proof, name the skills, move on with your day.
             </p>
 
-            {/* Proof skyline */}
+            {/* Sample journal */}
             <div className="mt-10 rounded-2xl border border-white/5 bg-white/[0.02] p-5">
-              <div className="flex items-end justify-between gap-[6px]" aria-hidden="true">
-                {HOUR_BARS.map((height, index) => {
-                  const proven = index < PROVEN_HOURS
-                  return (
-                    <div key={index} className="flex w-full flex-col items-center gap-2">
-                      <div
-                        className={`w-full rounded-[3px] ${
-                          proven
-                            ? 'bg-gradient-to-t from-lime-400/70 to-cyan-300/80'
-                            : 'border border-slate-700/70 bg-slate-800/30'
-                        }`}
-                        style={{ height: `${height * 1.35}px` }}
-                      />
-                      <span className="font-mono text-[8px] tabular-nums text-slate-600">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
+              <div className="space-y-3.5">
+                {SAMPLE_ENTRIES.map((entry, index) => (
+                  <div key={entry.title} className="flex items-start gap-3">
+                    <span className="pt-0.5 font-mono text-[9px] tabular-nums text-slate-600">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[12px] text-slate-200">{entry.title}</p>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {entry.skills.map((skill) => (
+                          <span
+                            key={skill}
+                            className="rounded border border-lime-300/20 bg-lime-300/[0.07] px-1.5 py-0.5 font-mono text-[9px] text-lime-200/80"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                  )
-                })}
+                    <Check size={13} className="mt-0.5 shrink-0 text-lime-300/70" />
+                  </div>
+                ))}
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3">
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">
-                  Day 001 — {PROVEN_HOURS} of 17 proofs
+                  3 entries — 6 skills named
                 </p>
                 <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-lime-300/80">
-                  streak 001
+                  streak 003
                 </p>
               </div>
             </div>
@@ -174,9 +180,9 @@ export default function RegisterPage() {
 
           <dl className="grid grid-cols-3 gap-6 border-t border-white/5 pt-6">
             {[
-              ['17', 'hours / day'],
-              ['01', 'proof / hour'],
-              ['00', 'shortcuts'],
+              ['01', 'proof / entry'],
+              ['00', 'hour quotas'],
+              ['12', 'skills max / entry'],
             ].map(([value, label]) => (
               <div key={label}>
                 <dt className="font-mono text-2xl tabular-nums text-white">{value}</dt>
@@ -200,19 +206,19 @@ export default function RegisterPage() {
                 <p className="font-mono text-[12px] uppercase tracking-[0.22em] text-lime-300">
                   WorkProof
                 </p>
-                <p className="text-[11px] text-slate-500">17 hours. Every day.</p>
+                <p className="text-[11px] text-slate-500">the work ledger</p>
               </div>
             </div>
 
             <header className="mb-8">
               <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-slate-500">
-                New ledger
+                New journal
               </p>
               <h2 className="mt-2 text-[1.9rem] font-semibold tracking-tight text-white">
-                Open your account
+                Open your journal
               </h2>
               <p className="mt-2 text-sm text-slate-400">
-                Takes under a minute. The first proof is the hard one.
+                Under a minute. Your first entry can be today&apos;s.
               </p>
             </header>
 
@@ -235,7 +241,7 @@ export default function RegisterPage() {
                 <Field
                   id="name"
                   label="Full name"
-                  hint="Appears on your streak card and proof log."
+                  hint="Appears on your journal and proof cards."
                   icon={<UserRound size={15} />}
                   error={fieldErrors.name}
                 >
@@ -253,7 +259,7 @@ export default function RegisterPage() {
                 <Field
                   id="email"
                   label="Email address"
-                  hint="Used only for signing in. Never shown on your ledger."
+                  hint="Used only for signing in. Never shown on your journal."
                   icon={<Mail size={15} />}
                   error={fieldErrors.email}
                 >
@@ -371,7 +377,7 @@ export default function RegisterPage() {
                     className="mt-0.5 h-4 w-4 accent-lime-300"
                   />
                   <span className="text-[13px] leading-relaxed text-slate-300">
-                    I understand a day only counts when all 17 hours carry proof.
+                    I&apos;ll log real work — and name the skills I learned from it.
                   </span>
                 </label>
                 {fieldErrors.commitment && (
@@ -389,11 +395,11 @@ export default function RegisterPage() {
                 {loading ? (
                   <>
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#0b1200]/30 border-t-[#0b1200]" />
-                    Opening ledger
+                    Opening journal
                   </>
                 ) : (
                   <>
-                    Start my streak
+                    Open my journal
                     <ArrowRight
                       size={17}
                       className="transition-transform group-hover:translate-x-0.5"
@@ -405,7 +411,7 @@ export default function RegisterPage() {
 
             <div className="mt-8 flex items-center justify-between border-t border-white/5 pt-5">
               <p className="text-[13px] text-slate-500">
-                Already keeping a ledger?{' '}
+                Already keeping a journal?{' '}
                 <Link
                   href="/login"
                   className="font-medium text-lime-300 transition-colors hover:text-lime-200"
@@ -414,7 +420,7 @@ export default function RegisterPage() {
                 </Link>
               </p>
               <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-600">
-                v1.0
+                v1.1
               </span>
             </div>
           </div>

@@ -1,250 +1,261 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isToday, parseISO, getDaysInMonth } from 'date-fns'
-import { ChevronLeft, ChevronRight, Calendar, CheckCircle, XCircle } from 'lucide-react'
-import { CATEGORIES } from '@/lib/constants'
-import Link from 'next/link'
-
-interface Upload {
-  id: string
-  hour: number
-  category: string
-  notes?: string | null
-  filePath: string
-  fileName: string
-}
-
-interface DailyLog {
-  id: string
-  date: string
-  totalHours: number
-  isComplete: boolean
-  uploads: Upload[]
-}
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  eachDayOfInterval,
+  endOfMonth,
+  format,
+  isToday,
+  parseISO,
+  startOfMonth,
+} from 'date-fns'
+import { CalendarDays, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
+import toast from 'react-hot-toast'
+import EntryCard from '@/components/EntryCard'
+import type { WorkEntry } from '@/lib/entries'
 
 export default function HistoryPage() {
   const [currentDate, setCurrentDate] = useState(new Date())
-  const [logs, setLogs] = useState<DailyLog[]>([])
-  const [selectedLog, setSelectedLog] = useState<DailyLog | null>(null)
+  const [entries, setEntries] = useState<WorkEntry[]>([])
   const [loading, setLoading] = useState(true)
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
 
   const month = format(currentDate, 'yyyy-MM')
 
-  const fetchLogs = useCallback(async () => {
+  const fetchEntries = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await fetch(`/api/history?month=${month}`)
+      const res = await fetch(`/api/entries?month=${month}&limit=200`)
       const data = await res.json()
-      setLogs(data.logs || [])
+      setEntries(data.entries ?? [])
+    } catch {
+      toast.error('Could not load this month')
     } finally {
       setLoading(false)
     }
   }, [month])
 
   useEffect(() => {
-    fetchLogs()
-  }, [fetchLogs])
+    setSelectedDate(null)
+    fetchEntries()
+  }, [fetchEntries])
 
-  const logMap = new Map(logs.map((l) => [l.date, l]))
+  const countsByDate = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const entry of entries) {
+      counts.set(entry.date, (counts.get(entry.date) ?? 0) + 1)
+    }
+    return counts
+  }, [entries])
+
+  const uniqueSkills = useMemo(() => {
+    const skills = new Map<string, string>()
+    for (const entry of entries) {
+      for (const skill of entry.skills) {
+        const key = skill.toLowerCase()
+        if (!skills.has(key)) skills.set(key, skill)
+      }
+    }
+    return Array.from(skills.values())
+  }, [entries])
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return entries.filter((entry) => {
+      if (selectedDate && entry.date !== selectedDate) return false
+      if (!needle) return true
+      const haystack = [entry.title, entry.description, entry.category, ...entry.skills]
+        .join(' ')
+        .toLowerCase()
+      return haystack.includes(needle)
+    })
+  }, [entries, query, selectedDate])
 
   const monthStart = startOfMonth(currentDate)
-  const monthEnd = endOfMonth(currentDate)
-  const days = eachDayOfInterval({ start: monthStart, end: monthEnd })
+  const days = eachDayOfInterval({ start: monthStart, end: endOfMonth(currentDate) })
+  const emptyCells = Array.from({ length: monthStart.getDay() })
 
-  // Pad with empty days to start on correct weekday (0=Sun)
-  const startPad = monthStart.getDay()
-  const emptyCells = Array(startPad).fill(null)
-
-  function getCategoryStats(log: DailyLog) {
-    const counts: Record<string, number> = {}
-    for (const u of log.uploads) {
-      counts[u.category] = (counts[u.category] || 0) + 1
-    }
-    return Object.entries(counts).sort((a, b) => b[1] - a[1])
+  function shiftMonth(delta: number) {
+    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1))
   }
 
-  const totalComplete = logs.filter((l) => l.isComplete).length
-  const totalHours = logs.reduce((s, l) => s + l.totalHours, 0)
+  async function handleDelete(id: string) {
+    if (!window.confirm('Delete this entry? This cannot be undone.')) return
+    const res = await fetch(`/api/entries?id=${id}`, { method: 'DELETE' })
+    if (!res.ok) {
+      toast.error('Could not delete the entry')
+      return
+    }
+    toast.success('Entry deleted')
+    fetchEntries()
+  }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-10">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Calendar size={24} className="text-sky-400" />
-            Study History
+          <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-lime-300/80">Archive</p>
+          <h1 className="mt-1.5 flex items-center gap-2 text-2xl font-semibold tracking-tight text-white">
+            <CalendarDays size={22} className="text-lime-300" />
+            Work history
           </h1>
-          <p className="text-slate-400 text-sm mt-1">
-            {totalComplete} complete days · {totalHours} hours this month
+          <p className="mt-1 text-sm text-slate-400">
+            {entries.length} {entries.length === 1 ? 'entry' : 'entries'} · {uniqueSkills.length} skills in {format(currentDate, 'MMMM yyyy')}
           </p>
         </div>
-        <Link
-          href="/dashboard"
-          className="btn-secondary text-sm hidden sm:flex items-center gap-2"
-        >
-          Back to Dashboard
-        </Link>
+
+        <div className="relative w-full sm:w-72">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search titles, notes, skills…"
+            className="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-9 pr-9 text-sm text-white outline-none transition-colors placeholder:text-slate-600 focus:border-lime-300/50"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+              aria-label="Clear search"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Month nav */}
-      <div className="card !p-4">
-        <div className="flex items-center justify-between mb-4">
+      {/* Calendar */}
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+        <div className="mb-4 flex items-center justify-between">
           <button
-            onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1))}
-            className="p-2 hover:bg-slate-700 rounded-lg transition-colors text-slate-400 hover:text-white"
+            type="button"
+            onClick={() => shiftMonth(-1)}
+            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+            aria-label="Previous month"
           >
             <ChevronLeft size={18} />
           </button>
-          <h2 className="text-lg font-bold text-white">{format(currentDate, 'MMMM yyyy')}</h2>
+          <h2 className="text-lg font-semibold text-white">{format(currentDate, 'MMMM yyyy')}</h2>
           <button
-            onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1))}
-            className="p-2 hover:bg-slate-700 rounded-lg transition-colors text-slate-400 hover:text-white"
+            type="button"
+            onClick={() => shiftMonth(1)}
+            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+            aria-label="Next month"
           >
             <ChevronRight size={18} />
           </button>
         </div>
 
-        {/* Day headers */}
-        <div className="grid grid-cols-7 mb-2">
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-            <div key={d} className="text-center text-xs font-semibold text-slate-500 py-1">{d}</div>
+        <div className="mb-1 grid grid-cols-7">
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+            <div key={day} className="py-1 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              {day}
+            </div>
           ))}
         </div>
 
-        {/* Calendar grid */}
-        <div className="grid grid-cols-7 gap-1">
-          {emptyCells.map((_, i) => <div key={`e-${i}`} />)}
+        <div className="grid grid-cols-7 gap-1.5">
+          {emptyCells.map((_, index) => (
+            <div key={`empty-${index}`} />
+          ))}
           {days.map((day) => {
             const dateStr = format(day, 'yyyy-MM-dd')
-            const log = logMap.get(dateStr)
-            const isTodays = isToday(day)
-            const hasLog = !!log
+            const count = countsByDate.get(dateStr) ?? 0
+            const active = selectedDate === dateStr
+            const today = isToday(day)
 
             return (
               <button
                 key={dateStr}
-                onClick={() => log && setSelectedLog(log === selectedLog ? null : log)}
-                className={`relative aspect-square rounded-lg flex flex-col items-center justify-center text-sm font-medium transition-all duration-200 ${
-                  log?.isComplete
-                    ? 'bg-green-500/20 text-green-400 border border-green-500/40 hover:bg-green-500/30'
-                    : hasLog
-                    ? 'bg-sky-500/10 text-sky-400 border border-sky-500/30 hover:bg-sky-500/20'
-                    : isTodays
-                    ? 'bg-sky-500/5 text-sky-300 border border-sky-500/30'
-                    : 'text-slate-500 hover:bg-slate-800 border border-transparent'
-                } ${selectedLog?.date === dateStr ? 'ring-2 ring-sky-500' : ''}`}
+                type="button"
+                onClick={() => setSelectedDate(active ? null : count > 0 ? dateStr : null)}
+                className={`relative flex aspect-square flex-col items-center justify-center rounded-lg border text-xs font-medium transition-all ${
+                  active
+                    ? 'border-lime-300/60 bg-lime-300/15 text-lime-200'
+                    : count >= 3
+                    ? 'border-lime-300/30 bg-lime-300/10 text-lime-200 hover:bg-lime-300/15'
+                    : count > 0
+                    ? 'border-lime-300/20 bg-lime-300/[0.05] text-lime-200/80 hover:bg-lime-300/10'
+                    : today
+                    ? 'border-slate-600 bg-slate-800/40 text-slate-200'
+                    : 'border-transparent text-slate-500 hover:bg-slate-800/60'
+                } ${count === 0 ? 'cursor-default' : ''}`}
+                aria-label={`${format(day, 'MMMM d')}${count ? `, ${count} entries` : ''}`}
               >
-                <span className="text-xs">{format(day, 'd')}</span>
-                {log && (
-                  <div className={`text-[9px] font-bold mt-0.5 ${log.isComplete ? 'text-green-400' : 'text-sky-400'}`}>
-                    {log.totalHours}/17
-                  </div>
+                <span>{format(day, 'd')}</span>
+                {count > 0 && (
+                  <span className="mt-0.5 font-mono text-[9px] text-lime-300/80">{count}</span>
                 )}
-                {isTodays && (
-                  <div className="absolute bottom-1 w-1 h-1 rounded-full bg-sky-400" />
-                )}
+                {today && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-lime-300" />}
               </button>
             )
           })}
         </div>
 
-        {/* Legend */}
-        <div className="flex items-center gap-4 mt-4 text-xs text-slate-500">
+        <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-800 pt-3 text-[11px] text-slate-500">
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded bg-green-500/30 border border-green-500/40 inline-block" />
-            Complete (17/17)
+            <span className="inline-block h-3 w-3 rounded border border-lime-300/20 bg-lime-300/[0.05]" />
+            Logged work
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded bg-sky-500/20 border border-sky-500/30 inline-block" />
-            Partial
+            <span className="inline-block h-3 w-3 rounded border border-slate-600 bg-slate-800/40" />
+            No entries
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-1 w-1 rounded-full bg-lime-300" />
+            Today
           </span>
         </div>
-      </div>
+      </section>
 
-      {/* Selected day detail */}
-      {selectedLog && (
-        <div className="card border-sky-500/30 bg-sky-500/5">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="font-bold text-white">
-                {format(parseISO(selectedLog.date), 'EEEE, MMMM d yyyy')}
-              </h3>
-              <p className="text-slate-400 text-sm mt-0.5">
-                {selectedLog.totalHours}/17 hours · {selectedLog.isComplete ? '✅ Complete' : '⏳ Partial'}
-              </p>
-            </div>
-            {selectedLog.isComplete ? (
-              <CheckCircle size={24} className="text-green-400" />
-            ) : (
-              <XCircle size={24} className="text-slate-500" />
-            )}
-          </div>
-
-          {/* Category breakdown */}
-          {selectedLog.uploads.length > 0 && (
-            <div className="mb-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Categories</p>
-              <div className="flex flex-wrap gap-2">
-                {getCategoryStats(selectedLog).map(([cat, count]) => {
-                  const catData = CATEGORIES.find((c) => c.value === cat)
-                  return (
-                    <span
-                      key={cat}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium"
-                      style={{ background: (catData?.color || '#64748b') + '22', color: catData?.color || '#64748b' }}
-                    >
-                      {catData?.emoji} {cat} <span className="opacity-70">×{count}</span>
-                    </span>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Upload grid */}
+      {/* Entry list */}
+      <section>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Uploaded Proofs</p>
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-9 gap-2">
-              {Array.from({ length: 17 }).map((_, i) => {
-                const upload = selectedLog.uploads.find((u) => u.hour === i)
-                const isImg = upload?.fileName.match(/\.(jpg|jpeg|png|webp|gif)$/i)
-                return (
-                  <div
-                    key={i}
-                    className={`aspect-square rounded-lg border flex items-center justify-center text-xs font-bold overflow-hidden relative ${
-                      upload
-                        ? 'border-green-500/40 bg-green-500/10'
-                        : 'border-slate-700 bg-slate-800'
-                    }`}
-                    title={upload ? `Hour ${i + 1}: ${upload.category}` : `Hour ${i + 1}: Not uploaded`}
-                  >
-                    {upload && isImg ? (
-                      <img src={upload.filePath} alt="" className="w-full h-full object-cover" />
-                    ) : upload ? (
-                      <span className="text-green-400 text-lg">✓</span>
-                    ) : (
-                      <span className="text-slate-600">{i + 1}</span>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
+            <h2 className="text-lg font-semibold text-white">
+              {selectedDate ? format(parseISO(selectedDate), 'EEEE, MMMM d') : 'All entries this month'}
+            </h2>
+            <p className="text-xs text-slate-500">
+              {filtered.length} {filtered.length === 1 ? 'entry' : 'entries'}
+              {query ? ` matching “${query.trim()}”` : ''}
+            </p>
           </div>
+          {selectedDate && (
+            <button
+              type="button"
+              onClick={() => setSelectedDate(null)}
+              className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 transition-colors hover:bg-slate-800"
+            >
+              Show whole month
+            </button>
+          )}
         </div>
-      )}
 
-      {/* Recent logs list */}
-      {logs.length === 0 && !loading && (
-        <div className="text-center py-12 text-slate-500">
-          <Calendar size={40} className="mx-auto mb-3 opacity-30" />
-          <p>No study sessions this month.</p>
-          <Link href="/dashboard" className="text-sky-400 hover:text-sky-300 text-sm mt-2 inline-block">
-            Start today →
-          </Link>
-        </div>
-      )}
+        {loading ? (
+          <div className="flex items-center justify-center py-16">
+            <div className="h-9 w-9 animate-spin rounded-full border-2 border-lime-300/20 border-t-lime-300" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 px-6 py-14 text-center">
+            <CalendarDays size={32} className="mx-auto mb-3 text-slate-600" />
+            <p className="text-sm text-slate-400">
+              {entries.length === 0
+                ? 'Nothing logged this month yet.'
+                : 'No entries match this filter.'}
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {filtered.map((entry) => (
+              <EntryCard key={entry.id} entry={entry} onDelete={handleDelete} showImage={false} />
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   )
 }

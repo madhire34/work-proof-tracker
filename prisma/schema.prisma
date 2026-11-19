@@ -34,13 +34,13 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// One per day per user — tracks daily progress
+// One per day per user — groups that day's work entries
 model DailyLog {
   id              String   @id @default(cuid())
   userId          String
   date            String   // "YYYY-MM-DD"
-  totalHours      Int      @default(0)  // hours completed today (0-17)
-  isComplete      Boolean  @default(false) // reached 17 hours
+  totalHours      Int      @default(0)  // entry count for the day (legacy field name)
+  isComplete      Boolean  @default(false) // true once the day has at least one entry
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -50,17 +50,18 @@ model DailyLog {
   @@unique([userId, date])
 }
 
+// One work entry: title/description/skills live in `notes` as JSON
 model Upload {
   id          String   @id @default(cuid())
   userId      String
   dailyLogId  String
-  hour        Int      // 0-16 (slot index, 17 slots)
-  category    String   // DSA, Full Stack, AI/ML, System Design, DevOps, Other
-  filePath    String
+  hour        Int      // internal sequence number for the day, not a clock slot
+  category    String   // Development, AI/ML, Data, DSA, System Design, DevOps, Design, Research, Other
+  filePath    String   // empty when the entry has no proof file
   fileName    String
   fileType    String
   fileSize    Int
-  notes       String?
+  notes       String?  // JSON: { v: 2, title, description, skills[] }
   uploadedAt  DateTime @default(now())
 
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)

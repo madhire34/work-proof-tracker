@@ -22,6 +22,7 @@ export const supabase = {
 
 export async function withSignedFilePaths<T extends { filePath: string }>(items: T[]) {
   return Promise.all(items.map(async (item) => {
+    if (!item.filePath) return { ...item, filePath: '' }
     const { data } = await supabase.storage.from(PROOF_BUCKET).createSignedUrl(item.filePath, 60 * 60)
     return { ...item, filePath: data?.signedUrl || '' }
   }))

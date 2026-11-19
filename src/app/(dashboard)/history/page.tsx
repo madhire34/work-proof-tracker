@@ -184,7 +184,7 @@ export default function HistoryPage() {
                     ? 'border-slate-600 bg-slate-800/40 text-slate-200'
                     : 'border-transparent text-slate-500 hover:bg-slate-800/60'
                 } ${count === 0 ? 'cursor-default' : ''}`}
-                aria-label={`${format(day, 'MMMM d')}${count ? `, ${count} entries` : ''}`}
+                aria-label={`${format(day, 'MMMM d')}${count ? `, ${count} ${count === 1 ? 'entry' : 'entries'}` : ''}`}
               >
                 <span>{format(day, 'd')}</span>
                 {count > 0 && (

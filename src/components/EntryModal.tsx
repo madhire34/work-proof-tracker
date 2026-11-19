@@ -94,7 +94,7 @@ export default function EntryModal({ onClose, onSuccess }: EntryModalProps) {
       const badge = Array.isArray(data.newMilestones) && data.newMilestones.length > 0
         ? ` · Badge earned: ${data.newMilestones[0]}`
         : ''
-      toast.success(`Entry saved.${badge}`, { duration: 4000 })
+      toast.success(`Entry saved${badge}`, { duration: 4000 })
       onSuccess()
       onClose()
     } catch {

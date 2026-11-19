@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
   const rows = await prisma.upload.findMany({
     where,
     include: { dailyLog: { select: { date: true } } },
-    orderBy: { uploadedAt: 'desc' },
+    orderBy: [{ dailyLog: { date: 'desc' } }, { uploadedAt: 'desc' }],
     take: limit,
   })
 
@@ -89,7 +89,13 @@ export async function POST(request: NextRequest) {
       const { error: storageError } = await supabase.storage
         .from(PROOF_BUCKET)
         .upload(storagePath, Buffer.from(bytes), { contentType: upload.type, upsert: false })
-      if (storageError) throw storageError
+      if (storageError) {
+        console.error('Storage upload error:', storageError)
+        return NextResponse.json(
+          { error: `Proof upload failed: ${storageError.message}` },
+          { status: 502 }
+        )
+      }
     }
 
     let dailyLog = await prisma.dailyLog.findUnique({
@@ -134,6 +140,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ entry, newMilestones }, { status: 201 })
   } catch (error) {
     console.error('Create entry error:', error)
+    const message = error instanceof Error ? error.message : ''
+    if (message.startsWith('Missing SUPABASE')) {
+      return NextResponse.json(
+        { error: 'Proof storage is not configured on this deployment' },
+        { status: 503 }
+      )
+    }
     return NextResponse.json({ error: 'Could not save the entry' }, { status: 500 })
   }
 }

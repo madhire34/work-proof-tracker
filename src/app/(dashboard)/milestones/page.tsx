@@ -39,11 +39,11 @@ export default function MilestonesPage() {
       case 'streak':
         return `${threshold}-day streak`
       case 'entry_count':
-        return `${threshold} entries logged`
+        return `${threshold} ${threshold === 1 ? 'entry' : 'entries'} logged`
       case 'skill_count':
-        return `${threshold} skills named`
+        return `${threshold} ${threshold === 1 ? 'skill' : 'skills'} named`
       case 'active_days':
-        return `${threshold} active days`
+        return `${threshold} active ${threshold === 1 ? 'day' : 'days'}`
       default:
         return `${threshold} needed`
     }

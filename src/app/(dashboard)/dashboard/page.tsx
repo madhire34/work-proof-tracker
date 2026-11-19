@@ -88,7 +88,9 @@ export default function DashboardPage() {
       list.push(entry)
       map.set(entry.date, list)
     }
-    return Array.from(map.entries()) as [string, WorkEntry[]][]
+    return (Array.from(map.entries()) as [string, WorkEntry[]][]).sort(([a], [b]) =>
+      b.localeCompare(a)
+    )
   }, [entries])
 
   async function handleDelete(id: string) {
@@ -218,7 +220,7 @@ export default function DashboardPage() {
           <div className="mb-3 flex items-end justify-between">
             <div>
               <h2 className="text-lg font-semibold text-white">Recent work</h2>
-              <p className="text-xs text-slate-500">Newest first · title, notes, skills and proof</p>
+              <p className="text-xs text-slate-500">Grouped by day · title, notes, skills and proof</p>
             </div>
             {entries.length > 0 && (
               <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-600">

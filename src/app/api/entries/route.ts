@@ -171,13 +171,18 @@ export async function DELETE(request: NextRequest) {
   }
   await prisma.upload.delete({ where: { id: entry.id } })
 
-  const total = await prisma.upload.count({ where: { dailyLogId: entry.dailyLogId } })
-  await prisma.dailyLog.update({
-    where: { id: entry.dailyLogId },
-    data: { totalHours: total, isComplete: total > 0 },
-  })
-
-  await recomputeStreak(user.id)
+  // The entry is gone at this point; a hiccup while refreshing counts and
+  // streak must not report a failed delete back to the journal.
+  try {
+    const total = await prisma.upload.count({ where: { dailyLogId: entry.dailyLogId } })
+    await prisma.dailyLog.update({
+      where: { id: entry.dailyLogId },
+      data: { totalHours: total, isComplete: total > 0 },
+    })
+    await recomputeStreak(user.id)
+  } catch (error) {
+    console.error('Post-delete refresh error:', error)
+  }
 
   return NextResponse.json({ success: true })
 }

@@ -137,7 +137,14 @@ export async function POST(request: NextRequest) {
       data: { totalHours: total, isComplete: total > 0 },
     })
 
-    const { newMilestones } = await recomputeStreak(user.id)
+    // The entry is already saved; a streak refresh hiccup must not turn a
+    // successful save into an error toast.
+    let newMilestones: string[] = []
+    try {
+      ;({ newMilestones } = await recomputeStreak(user.id))
+    } catch (error) {
+      console.error('Streak refresh after save failed:', error)
+    }
 
     const entry = withFileUrl(toEntry({ ...created, dailyLog: { date } }))
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyToken } from '@/lib/auth'
 
-const PUBLIC_PATHS = ['/login', '/register', '/demo']
+const PUBLIC_PATHS = ['/login', '/register']
 const API_PUBLIC = ['/api/auth/login', '/api/auth/register']
 
 export async function middleware(request: NextRequest) {
@@ -29,6 +29,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(
       new URL(isAuthenticated ? '/dashboard' : '/login', request.url)
     )
+  }
+
+  // Demo stays readable whether or not a session exists
+  if (pathname === '/demo' || pathname.startsWith('/demo/')) {
+    return NextResponse.next()
   }
 
   // Auth pages: redirect to dashboard if already logged in
